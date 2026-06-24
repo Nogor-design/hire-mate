@@ -1,0 +1,215 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  STUDENT
+}
+
+enum ApplicationStatus {
+  PENDING
+  AI_REVIEWED
+  SELECTED_FOR_TASK
+  TASK_SUBMITTED
+  INTERVIEW_SCHEDULED
+  HIRED
+  REJECTED
+}
+
+enum InterviewStatus {
+  SCHEDULED
+  RESCHEDULE_REQUESTED
+  RESCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum JobStatus {
+  OPEN
+  CLOSED
+}
+
+enum QuestionType {
+  TEXT
+  LONGTEXT
+  LINK
+  FILE
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  phone     String?
+  role      Role     @default(STUDENT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  applications    Application[]
+  taskSubmissions TaskSubmission[]
+  interviews      Interview[]
+}
+
+model JobPosition {
+  id               String    @id @default(cuid())
+  title            String
+  department       String?
+  location         String?
+  description      String
+  responsibilities String?
+  requirements     String?
+  skills           String?
+  deadline         DateTime
+  status           JobStatus @default(OPEN)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  // Interview scheduling config
+  interviewStartDate  DateTime?
+  interviewEndDate    DateTime?
+  dailyStartTime      String?    // e.g. "17:00"
+  dailyEndTime        String?    // e.g. "20:00"
+  interviewDuration   Int?       // minutes
+  maxInterviewsPerDay Int?
+
+  questions      JobQuestion[]
+  applications   Application[]
+  tasks          Task[]
+  interviews     Interview[]
+  interviewSlots InterviewSlot[]
+
+  @@index([status])
+}
+
+model JobQuestion {
+  id           String       @id @default(cuid())
+  jobId        String
+  questionText String
+  type         QuestionType @default(TEXT)
+  required     Boolean      @default(true)
+  sortOrder    Int          @default(0)
+
+  job JobPosition @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+}
+
+model Application {
+  id               String            @id @default(cuid())
+  jobId            String
+  studentId        String
+  answers          Json
+  resumeUrl        String?
+  portfolioUrl     String?
+  githubUrl        String?
+  aiScore          Int?
+  aiRecommendation String?
+  aiReasoning      String?
+  aiStrengths      Json?
+  aiWeaknesses     Json?
+  aiCandidateName  String?
+  aiCandidateEmail String?
+  aiSkills         Json?
+  aiEducation      String?
+  aiExperience     String?
+  aiScreeningQuestions Json?
+  screeningAnswers      Json?
+  screeningScore        Int?
+  screeningRecommendation String?
+  screeningEvaluatedAt  DateTime?
+  agentSteps            Json?
+  evaluationTimeSeconds Float?
+  status           ApplicationStatus @default(PENDING)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  job     JobPosition @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  student User        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, studentId])
+  @@index([studentId])
+  @@index([jobId])
+  @@index([status])
+}
+
+model Task {
+  id                 String   @id @default(cuid())
+  jobId              String?
+  title              String
+  description        String
+  deadline           DateTime
+  evaluationCriteria Json?    // e.g. {"problemSolving":30,"codeQuality":25,...}
+  passingScore       Int?     @default(60)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  job         JobPosition?   @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  submissions TaskSubmission[]
+
+  @@index([jobId])
+}
+
+model TaskSubmission {
+  id             String    @id @default(cuid())
+  taskId         String
+  studentId      String
+  submissionText String?
+  submissionLink String
+  uploadedFiles  Json?     // array of file URLs
+  aiScore        Int?
+  aiFeedback     String?
+  aiBreakdown    Json?     // {"problemSolving":25, ...}
+  passed         Boolean?
+  evaluatedAt    DateTime?
+  submittedAt    DateTime  @default(now())
+
+  task    Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  student User @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, studentId])
+  @@index([studentId])
+}
+
+model InterviewSlot {
+  id        String   @id @default(cuid())
+  jobId     String
+  startTime DateTime
+  endTime   DateTime
+  isBooked  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  job       JobPosition @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  interview Interview?
+
+  @@index([jobId])
+  @@index([isBooked])
+}
+
+model Interview {
+  id                    String          @id @default(cuid())
+  jobId                 String?
+  studentId             String
+  slotId                String?         @unique
+  scheduledAt           DateTime
+  duration              Int             @default(30)
+  meetLink              String?
+  googleCalendarEventId String?
+  status                InterviewStatus @default(SCHEDULED)
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  job     JobPosition?  @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  student User          @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  slot    InterviewSlot? @relation(fields: [slotId], references: [id], onDelete: SetNull)
+
+  @@index([jobId])
+  @@index([studentId])
+  @@index([status])
+}

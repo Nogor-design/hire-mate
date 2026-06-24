@@ -1,0 +1,38 @@
+# HireMate Band Agent Configuration
+# Each agent has a UUID, API key, and role description
+
+agents:
+  orchestrator:
+    uuid: "3f916cbe-363a-46e2-8d64-8f496834f090"
+    api_key: "band_a_1781695787_T1zLV2vuD1QyJr4L8KSKDEHn8vlWQjQE"
+    name: "HireMate Orchestrator"
+    description: "Coordinates the hiring pipeline, routes work to specialist agents via @mentions"
+
+  resume_analyzer:
+    uuid: "1f5c8b71-bd3d-4724-bbbb-60abbc5fa064"
+    api_key: "band_a_1781695890_QRrMwpsVesy9W-drwtId9E2tDuzK3nnq"
+    name: "Resume Analyzer"
+    description: "Extracts structured data from resumes and scores candidates 0-100"
+
+  screening_evaluator:
+    uuid: "49a2a02d-9529-44d8-81a0-a8da52f3c4a7"
+    api_key: "band_a_1781695968_fmVGU7Y0wZ0rlg2sRaiXdf8fxXi-R2q6"
+    name: "Screening Evaluator"
+    description: "Generates behavioral/AI-knowledge screening questions and evaluates candidate answers"
+
+  task_grader:
+    uuid: "2a514713-1a10-4ab1-9328-49ca428b995b"
+    api_key: "band_a_1781696037_IPpMWXDVI9NiBhmBZ4KLbmCV-mYFamL7"
+    name: "Task Grader"
+    description: "Evaluates task submissions against rubric criteria and assigns scores"
+
+  final_judge:
+    uuid: "1d60be3a-a144-4b10-98d1-1a5db2ed828d"
+    api_key: "band_a_1781696097_MHe5ysGNUIDFA4ZiVbRZCsBLxQ0-vxMj"
+    name: "Final Judge"
+    description: "Makes final HIRE/REJECT recommendation based on all prior evaluation reports"
+
+# Band Platform Settings
+band:
+  platform_url: "https://band.dev"
+  chat_room_prefix: "hiremate"
